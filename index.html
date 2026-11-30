@@ -75,15 +75,17 @@ input:focus{outline:3px solid var(--acc);border-color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.frame i{animation:none}}
 .camTxt{position:absolute;top:14px;left:12px;right:12px;text-align:center;color:#fff;font-weight:700;font-size:18px;background:rgba(0,0,0,.55);border-radius:12px;padding:10px}
 .camTxt.ok{background:rgba(29,122,59,.9)}
-.camBtns{position:absolute;bottom:22px;left:14px;right:14px;display:flex;gap:10px}
-.camBtns button{flex:1;min-height:68px;font-size:20px;border-color:#fff;background:rgba(0,0,0,.6);color:#fff}
+.camBtns{position:absolute;bottom:22px;left:14px;right:14px;display:flex;flex-wrap:wrap;gap:10px}
+.camBtns .wide{flex-basis:100%}
+.camInfo{position:absolute;left:0;right:0;top:60%;margin-top:14px;text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+.camBtns button{flex:1 1 0;min-height:60px;font-size:20px;border-color:#fff;background:rgba(0,0,0,.6);color:#fff}
 h2{font-size:20px;margin:20px 0 6px}
 </style>
 </head>
 <body>
 <div class="stripe"></div>
 <header>
-  <div class="top"><h1>ΤΕΝΕΑ · Έξοδοι <small>Έκδοση 4</small></h1><span id="st" class="st">…</span></div>
+  <div class="top"><h1>ΤΕΝΕΑ · Έξοδοι <small>Έκδοση 5</small></h1><span id="st" class="st">…</span></div>
   <div class="who" id="whoBar" hidden>Σκανάρει: <b id="whoName"></b><button class="sm" id="whoChange">Αλλαγή</button></div>
   <nav id="tabs" hidden><button data-t="exodos" class="on">Έξοδος</button><button data-t="simera">Σήμερα</button><button data-t="proion">Νέο προϊόν</button></nav>
 </header>
@@ -158,7 +160,7 @@ h2{font-size:20px;margin:20px 0 6px}
   </section>
 </main>
 <input id="file" type="file" accept="image/*" capture="environment" hidden>
-<div id="cam" hidden><video id="vid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="camTxt" id="camTxt">Στρέψτε την κάμερα στο barcode</div><div class="camBtns"><button id="torch" hidden>Φακός</button><button id="camClose">Κλείσιμο</button></div></div>
+<div id="cam" hidden><video id="vid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="camTxt" id="camTxt">Στρέψτε την κάμερα στο barcode</div><div class="camBtns"><button id="zoom" hidden>Zoom 1x</button><button id="camSw" hidden>Κάμερα</button><button id="torch" hidden>Φακός</button><button id="camClose" class="wide">Κλείσιμο</button></div><div class="camInfo" id="camInfo"></div></div>
 
 <script>
 (function(){
@@ -239,39 +241,77 @@ $('#file').addEventListener('change',function(){var f=this.files&&this.files[0];
   var el=fileTarget==='exodos'?'#msg':'#pMsg';toast(el,'Διαβάζω τον κωδικό…','info');
   decode(f).then(function(code){beep();gotCode(fileTarget,code)},function(){toast(el,'Δεν διαβάστηκε ο κωδικός. Τραβήξτε πιο κοντά, ίσια, με καλό φως — ή γράψτε τον με το χέρι.','bad')})});
 
-/* ---- ζωντανή κάμερα ---- */
-var stream=null,camTimer=null,zxReader=null,camTarget='exodos';
+/* ---- ζωντανή κάμερα (Έκδοση 5) ---- */
+var stream=null,camTimer=null,camTarget='exodos',backCams=[],camIdx=-1,bd=null,zxr=null,zxHints=null,lastZ='',tickN=0,cv=document.createElement('canvas');
 function beep(){try{var A=window.AudioContext||window.webkitAudioContext;if(A){var a=beep.c||(beep.c=new A()),o=a.createOscillator(),g=a.createGain();o.frequency.value=1500;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.1)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate(80)}catch(e){}}
 function engine(){if(!('BarcodeDetector' in window))return Promise.resolve('zx');
   try{return window.BarcodeDetector.getSupportedFormats().then(function(f){return f&&f.length?'bd':'zx'},function(){return 'zx'})}catch(e){return Promise.resolve('zx')}}
-function setupTorch(s){var b=$('#torch');b.hidden=true;try{var t=s.getVideoTracks()[0],c=t.getCapabilities&&t.getCapabilities();
-  if(c&&c.torch){var on=false;b.hidden=false;b.textContent='Φακός';b.onclick=function(){on=!on;t.applyConstraints({advanced:[{torch:on}]}).catch(function(){});b.textContent=on?'Φακός: ανοιχτός':'Φακός'}}}catch(e){}}
-function openCam(target,note){camTarget=target;var v=$('#vid'),txt=$('#camTxt');
+function prepDetectors(){
+  var p1=engine().then(function(e){if(e==='bd'&&!bd){try{bd=new window.BarcodeDetector()}catch(x){bd=null}}});
+  var p2=loadZX().then(function(){if(!zxr){zxHints=new Map();zxHints.set(ZXing.DecodeHintType.TRY_HARDER,true);zxr=new ZXing.MultiFormatReader();zxr.setHints(zxHints)}},function(){});
+  return Promise.all([p1,p2]);}
+function listBack(){return navigator.mediaDevices.enumerateDevices().then(function(ds){
+  var v=ds.filter(function(d){return d.kind==='videoinput'});
+  var b=v.filter(function(d){return /back|rear|environment|πίσω/i.test(d.label)});
+  backCams=b.length?b:v;})}
+function pickDefault(){var saved=ls.get('camId',''),i;
+  for(i=0;i<backCams.length;i++)if(backCams[i].deviceId===saved)return i;
+  for(i=0;i<backCams.length;i++)if(/(^|\D)0(\D|$)/.test(backCams[i].label))return i;
+  return 0}
+function getStream(c){return navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign({width:{ideal:1920},height:{ideal:1080}},c)})}
+function stopS(s){try{s.getTracks().forEach(function(t){t.stop()})}catch(e){}}
+function track(){return stream?stream.getVideoTracks()[0]:null}
+function caps(){var t=track();try{return (t&&t.getCapabilities&&t.getCapabilities())||{}}catch(e){return {}}}
+function setupTorch(){var b=$('#torch'),c=caps(),t=track();b.hidden=!c.torch;b.textContent='Φακός';
+  if(c.torch){var on=false;b.onclick=function(){on=!on;t.applyConstraints({advanced:[{torch:on}]}).catch(function(){});b.textContent=on?'Φακός ✓':'Φακός'}}}
+function setupZoom(){var b=$('#zoom'),c=caps(),t=track();
+  if(!c.zoom||!c.zoom.max||c.zoom.max<1.5){b.hidden=true;return}
+  var levels=[1,2,3].filter(function(z){return z<=c.zoom.max});var z=ls.get('zoom',1.5<=c.zoom.max?2:1);if(levels.indexOf(z)<0)z=1;
+  var apply=function(){t.applyConstraints({advanced:[{zoom:Math.max(c.zoom.min||1,z)}]}).catch(function(){});b.textContent='Zoom '+z+'x'};
+  b.hidden=false;apply();b.onclick=function(){z=levels[(levels.indexOf(z)+1)%levels.length];ls.set('zoom',z);apply()}}
+function setupFocus(){var c=caps(),t=track();if(c.focusMode&&c.focusMode.indexOf('continuous')>=0)t.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(function(){})}
+function camInfo(){var n=backCams.length,el=$('#camInfo');$('#camSw').hidden=n<2;
+  el.textContent=n>1?'Κάμερα '+(camIdx+1)+' από '+n+' — αν δεν εστιάζει, πατήστε «Κάμερα»':''}
+function attach(s){if($('#cam').hidden){stopS(s);return}
+  stream=s;var v=$('#vid');v.srcObject=s;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});
+  setupFocus();setupZoom();setupTorch();camInfo();lastZ='';clearTimeout(camTimer);tick()}
+function tick(){if(!stream)return;var v=$('#vid');
+  if(v.readyState<2||!v.videoWidth){camTimer=setTimeout(tick,150);return}
+  tickN++;
+  var p=(bd&&(tickN%2||!zxr))?bd.detect(v).then(function(r){return r.length&&r[0].rawValue?r[0].rawValue:null}):zxTry(v);
+  p.then(function(code){if(!stream)return;if(code)hit(code);else camTimer=setTimeout(tick,90)},function(){camTimer=setTimeout(tick,200)})}
+function zxTry(v){if(!zxr)return Promise.resolve(null);
+  var W=v.videoWidth,H=v.videoHeight,cw=Math.round(W*.9),ch=Math.round(H*.45),sc=Math.min(1,1100/cw);
+  cv.width=Math.round(cw*sc);cv.height=Math.round(ch*sc);
+  cv.getContext('2d').drawImage(v,(W-cw)/2,(H-ch)/2,cw,ch,0,0,cv.width,cv.height);
+  try{var r=zxr.decode(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)))),t=r.getText();
+    if(t&&t===lastZ){lastZ='';return Promise.resolve(t)}lastZ=t}catch(e){}
+  return Promise.resolve(null)}
+function openCam(target,note){camTarget=target;var txt=$('#camTxt');
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail();return}
-  $('#cam').hidden=false;txt.textContent=note||'Στρέψτε την κάμερα στο barcode';txt.className='camTxt'+(note?' ok':'');
+  $('#cam').hidden=false;txt.textContent=note||'Βάλτε το barcode μέσα στο πλαίσιο, οριζόντια';txt.className='camTxt'+(note?' ok':'');$('#camInfo').textContent='';
   if(note)setTimeout(function(){if(!$('#cam').hidden){txt.textContent='Στρέψτε την κάμερα στο επόμενο barcode';txt.className='camTxt'}},2500);
-  var myOpen=++openCam.n;setTimeout(function(){if(openCam.n===myOpen&&!$('#cam').hidden&&!$('#vid').videoWidth)camFail({name:'χωρίς εικόνα'})},9000);
-  engine().then(function(eng){
-    if(eng==='bd'){
-      return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
-        if($('#cam').hidden){s.getTracks().forEach(function(t){t.stop()});return}
-        stream=s;v.srcObject=s;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});setupTorch(s);
-        var det=new window.BarcodeDetector();
-        var tick=function(){if(!stream)return;
-          if(v.readyState>=2){det.detect(v).then(function(r){if(!stream)return;if(r.length&&r[0].rawValue){hit(r[0].rawValue)}else camTimer=setTimeout(tick,100)},function(){camTimer=setTimeout(tick,250)})}
-          else camTimer=setTimeout(tick,150)};
-        tick();
-      });
-    }
-    return loadZX().then(function(){var h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);zxReader=new ZXing.BrowserMultiFormatReader(h,120);var last='';
-      return zxReader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}},audio:false},v,function(res){if(res){var t=res.getText();if(t===last)hit(t);else last=t}})
-        .then(function(){if(v.srcObject)setupTorch(v.srcObject)});
-    });
-  }).catch(camFail);
+  var myOpen=++openCam.n;setTimeout(function(){if(openCam.n===myOpen&&!$('#cam').hidden&&!$('#vid').videoWidth)camFail({name:'χωρίς εικόνα'})},10000);
+  prepDetectors().then(function(){
+    var c=(camIdx>=0&&backCams[camIdx])?{deviceId:{exact:backCams[camIdx].deviceId}}:{facingMode:{ideal:'environment'}};
+    return getStream(c).catch(function(e){if(c.deviceId){camIdx=-1;return getStream({facingMode:{ideal:'environment'}})}throw e});
+  }).then(function(s){
+    if(camIdx>=0)return s;
+    return listBack().then(function(){
+      var cur=(s.getVideoTracks()[0].getSettings()||{}).deviceId,want=pickDefault();
+      if(backCams[want]&&backCams[want].deviceId!==cur){stopS(s);camIdx=want;return getStream({deviceId:{exact:backCams[want].deviceId}})}
+      camIdx=0;for(var i=0;i<backCams.length;i++)if(backCams[i].deviceId===cur)camIdx=i;return s;
+    },function(){return s});
+  }).then(attach).catch(camFail);
 }
 openCam.n=0;
-function closeCam(){clearTimeout(camTimer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
-  if(zxReader){try{zxReader.reset()}catch(e){}zxReader=null}var v=$('#vid');try{v.pause()}catch(e){}v.srcObject=null;$('#cam').hidden=true;$('#torch').hidden=true}
+$('#camSw').addEventListener('click',function(){if(backCams.length<2)return;
+  camIdx=(camIdx+1)%backCams.length;ls.set('camId',backCams[camIdx].deviceId);
+  clearTimeout(camTimer);if(stream){stopS(stream);stream=null}$('#camInfo').textContent='Αλλαγή κάμερας…';
+  getStream({deviceId:{exact:backCams[camIdx].deviceId}}).then(attach).catch(camFail)});
+function closeCam(){clearTimeout(camTimer);if(stream){stopS(stream);stream=null}
+  var v=$('#vid');try{v.pause()}catch(e){}v.srcObject=null;$('#cam').hidden=true;$('#torch').hidden=true;$('#zoom').hidden=true;$('#camSw').hidden=true}
+setTimeout(function(){loadZX().catch(function(){})},1500);
 function hit(code){closeCam();beep();gotCode(camTarget,code)}
 function camFail(e){var t=camTarget;closeCam();toast(t==='exodos'?'#msg':'#pMsg','Η κάμερα δεν άνοιξε'+(e&&e.name?' ('+e.name+')':'')+'. Ελέγξτε ότι ο Chrome έχει άδεια κάμερας (Ρυθμίσεις → Εφαρμογές → Chrome → Άδειες) ή χρησιμοποιήστε «Φωτογραφία κωδικού».','bad')}
 $('#camClose').addEventListener('click',closeCam);
