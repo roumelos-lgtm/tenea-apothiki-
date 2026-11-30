@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16181b">
+<meta name="mobile-web-app-capable" content="yes">
+<title>ΤΕΝΕΑ Αποθήκη</title>
+<style>
+:root{--ink:#16181b;--mut:#5b6169;--line:#d9dce0;--card:#f3f4f6;--acc:#ffc400;--ok:#1d7a3b;--okbg:#e8f5ec;--bad:#b3261e;--badbg:#fdecea}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:18px/1.45 system-ui,-apple-system,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+.stripe{height:8px;background:repeating-linear-gradient(-45deg,var(--acc) 0 14px,#16181b 14px 28px)}
+header{padding:10px 14px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:22px;margin:0}
+h1 small{font-size:13px;color:var(--mut);font-weight:500}
+.st{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--card)}
+.st.ok{color:var(--ok)}.st.bad{color:var(--bad)}
+.who{margin-top:6px;font-size:15px;color:var(--mut)}
+.who b{color:var(--ink)}
+.who button{min-height:34px;padding:2px 10px;font-size:14px;margin-left:6px}
+nav{display:flex;margin-top:10px;border-bottom:2px solid var(--line)}
+nav button{flex:1;border:0;border-bottom:5px solid transparent;border-radius:0;background:none;font-size:17px;font-weight:700;color:var(--mut);min-height:52px;margin-bottom:-2px}
+nav button.on{color:var(--ink);border-color:var(--acc)}
+main{padding:14px}
+section[hidden]{display:none}
+button{font:inherit;font-weight:700;min-height:56px;padding:10px 16px;border-radius:12px;border:2px solid var(--ink);background:#fff;color:var(--ink)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.5}
+.big{display:block;width:100%;min-height:96px;font-size:24px;background:var(--acc);border-color:var(--acc);color:#16181b;margin-bottom:14px}
+.go{display:block;width:100%;min-height:72px;font-size:22px;background:var(--ok);border-color:var(--ok);color:#fff}
+.sec{display:block;width:100%;margin-top:10px}
+.sm{min-height:44px;padding:6px 12px;font-size:15px}
+.del{border-color:var(--line);color:var(--bad)}
+label{display:block;font-size:15px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+input[type=text],input[type=password],input[type=number]{width:100%;min-height:56px;padding:10px 12px;font-size:20px;border:2px solid var(--line);border-radius:12px;color:var(--ink);background:#fff}
+input:focus{outline:3px solid var(--acc);border-color:var(--ink)}
+.line{display:flex;gap:8px}
+.line input{flex:1;min-width:0}
+.line button{flex:none}
+.card{border:3px solid var(--ink);border-radius:16px;padding:14px;margin-top:6px}
+.code{font-size:30px;font-weight:800;letter-spacing:.03em;word-break:break-all}
+.pname{font-size:20px;margin-top:2px}
+.warn{background:var(--badbg);color:var(--bad);font-weight:700;padding:10px 12px;border-radius:10px;margin-top:8px;font-size:16px}
+.qty{display:flex;align-items:center;gap:10px;margin-top:6px}
+.qty button{width:72px;min-height:72px;font-size:34px;padding:0}
+.qty input{text-align:center;font-size:32px;font-weight:800;min-height:72px}
+.toast{margin:12px 0 0;padding:12px 14px;border-radius:12px;font-weight:700;font-size:17px}
+.toast.ok{background:var(--okbg);color:var(--ok)}
+.toast.bad{background:var(--badbg);color:var(--bad)}
+.toast.info{background:var(--card)}
+.list{margin-top:10px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.item .l{min-width:0}
+.item .c{font-weight:800;word-break:break-all}
+.item .m{font-size:14px;color:var(--mut)}
+.item .f{font-size:14px;color:var(--bad);font-weight:700}
+.item .q{font-size:22px;font-weight:800;white-space:nowrap}
+.sum{display:flex;gap:8px;margin:4px 0 8px}
+.sum div{flex:1;background:var(--card);border-radius:12px;padding:10px;text-align:center}
+.sum b{display:block;font-size:28px}
+.sum span{font-size:13px;color:var(--mut)}
+.empty{padding:16px;text-align:center;color:var(--mut);background:var(--card);border-radius:12px}
+.names button{display:block;width:100%;margin-bottom:10px;font-size:22px;min-height:72px}
+.hint{font-size:14px;color:var(--mut)}
+.chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;margin-top:12px}
+.chk input{width:26px;height:26px;flex:none}
+#cam{position:fixed;inset:0;background:#000;z-index:50}
+#cam[hidden]{display:none}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:absolute;left:7%;right:7%;top:36%;height:22%;border:4px solid var(--acc);border-radius:14px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)}
+.frame i{position:absolute;left:5%;right:5%;top:50%;height:3px;background:#ff3b30;animation:sc 1.6s ease-in-out infinite alternate}
+@keyframes sc{from{transform:translateY(-30px)}to{transform:translateY(30px)}}
+@media(prefers-reduced-motion:reduce){.frame i{animation:none}}
+.camTxt{position:absolute;top:14px;left:12px;right:12px;text-align:center;color:#fff;font-weight:700;font-size:18px;background:rgba(0,0,0,.55);border-radius:12px;padding:10px}
+.camTxt.ok{background:rgba(29,122,59,.9)}
+.camBtns{position:absolute;bottom:22px;left:14px;right:14px;display:flex;gap:10px}
+.camBtns button{flex:1;min-height:68px;font-size:20px;border-color:#fff;background:rgba(0,0,0,.6);color:#fff}
+h2{font-size:20px;margin:20px 0 6px}
+</style>
+</head>
+<body>
+<div class="stripe"></div>
+<header>
+  <div class="top"><h1>ΤΕΝΕΑ · Έξοδοι <small>Έκδοση 4</small></h1><span id="st" class="st">…</span></div>
+  <div class="who" id="whoBar" hidden>Σκανάρει: <b id="whoName"></b><button class="sm" id="whoChange">Αλλαγή</button></div>
+  <nav id="tabs" hidden><button data-t="exodos" class="on">Έξοδος</button><button data-t="simera">Σήμερα</button><button data-t="proion">Νέο προϊόν</button></nav>
+</header>
+<main>
+  <!-- PIN -->
+  <section id="v-pin" hidden>
+    <h2>Κωδικός εισόδου</h2>
+    <p class="hint">Μόνο την πρώτη φορά σε αυτή τη συσκευή.</p>
+    <div id="apiBox" hidden><label for="api">Διεύθυνση σύνδεσης (τελειώνει σε /exec)</label><input id="api" type="text" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></div>
+    <label for="pin">PIN</label>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off">
+    <button class="go" id="pinOk" style="margin-top:12px">Είσοδος</button>
+    <div id="pinMsg"></div>
+  </section>
+
+  <!-- ΠΟΙΟΣ -->
+  <section id="v-who" hidden>
+    <h2>Ποιος σκανάρει;</h2>
+    <div class="names" id="names"></div>
+    <label for="otherName">Άλλο όνομα</label>
+    <div class="line"><input id="otherName" type="text" autocomplete="off"><button id="otherOk">OK</button></div>
+  </section>
+
+  <!-- ΕΞΟΔΟΣ -->
+  <section id="v-exodos" hidden>
+    <div id="stepScan">
+      <button class="big" id="scanBtn">ΣΚΑΝΑΡΙΣΜΑ</button>
+      <button class="sec" id="photoBtn">Δεν διαβάζει; Φωτογραφία κωδικού</button>
+      <label class="chk"><input type="checkbox" id="cont"> Μετά την καταχώριση να ξανανοίγει η κάμερα</label>
+      <label for="manual">ή γράψτε τον κωδικό</label>
+      <div class="line"><input id="manual" type="text" inputmode="numeric" autocomplete="off"><button id="manualOk">OK</button></div>
+    </div>
+    <div id="stepConfirm" hidden>
+      <div class="card">
+        <div class="hint">Κωδικός</div>
+        <div class="code" id="cCode"></div>
+        <div class="pname" id="cName"></div>
+        <div class="warn" id="cWarn" hidden>Άγνωστος κωδικός — δεν υπάρχει στα προϊόντα. Ελέγξτε ότι είναι σωστός.</div>
+        <label>Ποσότητα</label>
+        <div class="qty"><button id="qm">−</button><input id="qty" type="number" inputmode="numeric" value="1" min="1"><button id="qp">+</button></div>
+        <label for="note">Σημείωση (προαιρετικό, π.χ. πελάτης)</label>
+        <input id="note" type="text" autocomplete="off">
+      </div>
+      <button class="go" id="save" style="margin-top:14px">ΚΑΤΑΧΩΡΙΣΗ ΕΞΟΔΟΥ</button>
+      <button class="sec" id="cancel">Άκυρο</button>
+    </div>
+    <div id="msg"></div>
+  </section>
+
+  <!-- ΣΗΜΕΡΑ -->
+  <section id="v-simera" hidden>
+    <div class="sum"><div><b id="sN">0</b><span>σκαναρίσματα</span></div><div><b id="sQ">0</b><span>τεμάχια</span></div></div>
+    <div id="todayList" class="list"></div>
+    <button class="sec" id="reportNow">Στείλε μου την αναφορά τώρα</button>
+    <div id="sMsg"></div>
+  </section>
+
+  <!-- ΝΕΟ ΠΡΟΪΟΝ -->
+  <section id="v-proion" hidden>
+    <p class="hint">Καταχωρίστε κάθε προϊόν μία φορά. Μετά, στην έξοδο θα φαίνεται το όνομά του.</p>
+    <button class="big" id="pScan">ΣΚΑΝΑΡΙΣΜΑ</button>
+    <button class="sec" id="pPhoto" style="margin-top:-4px">Δεν διαβάζει; Φωτογραφία κωδικού</button>
+    <label for="pCode">Κωδικός (barcode)</label>
+    <input id="pCode" type="text" inputmode="numeric" autocomplete="off">
+    <label for="pName">Όνομα προϊόντος</label>
+    <input id="pName" type="text" autocomplete="off">
+    <button class="go" id="pSave" style="margin-top:14px">ΑΠΟΘΗΚΕΥΣΗ ΠΡΟΪΟΝΤΟΣ</button>
+    <div id="pMsg"></div>
+    <h2>Καταχωρισμένα προϊόντα (<span id="pCount">0</span>)</h2>
+    <input id="pSearch" type="text" placeholder="Αναζήτηση" autocomplete="off">
+    <div id="pList" class="list"></div>
+  </section>
+</main>
+<input id="file" type="file" accept="image/*" capture="environment" hidden>
+<div id="cam" hidden><video id="vid" playsinline muted autoplay></video><div class="frame"><i></i></div><div class="camTxt" id="camTxt">Στρέψτε την κάμερα στο barcode</div><div class="camBtns"><button id="torch" hidden>Φακός</button><button id="camClose">Κλείσιμο</button></div></div>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var mem={};
+var ls={get:function(k,d){try{var v=localStorage.getItem('tenea_'+k);return v==null?d:JSON.parse(v)}catch(e){return k in mem?mem[k]:d}},
+        set:function(k,v){mem[k]=v;try{localStorage.setItem('tenea_'+k,JSON.stringify(v))}catch(e){}}};
+/* === ΒΑΛΤΕ ΕΔΩ τη διεύθυνση /exec του Apps Script (μέσα στα ' ') === */
+var API_URL='ΕΠΙΚΟΛΛΗΣΤΕ_ΕΔΩ_ΤΗ_ΔΙΕΥΘΥΝΣΗ_EXEC';
+/* ==================================================================== */
+function okUrl(u){return /^https:\/\/script\.google\.com\/.+\/exec$/.test(String(u||'').trim())}
+var API=okUrl(API_URL)?API_URL:ls.get('api','');
+function call(fn){var args=[].slice.call(arguments,1);
+  if(!API)return Promise.reject(new Error('API'));
+  return fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:fn,args:args}),redirect:'follow'})
+    .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(function(d){if(!d||!d.ok)throw new Error((d&&d.error)||'Σφάλμα');return d.data})}
+function toast(el,text,kind){$(el).innerHTML=text?'<div class="toast '+(kind||'info')+'">'+esc(text)+'</div>':''}
+function pinErr(e){return e&&String(e.message||e).indexOf('PIN')>=0}
+
+var pin=ls.get('pin',''),who=ls.get('who',''),atoma=[],products={},today=[],queue=ls.get('queue',[]),current='',tab='exodos',sending=false,retry=null,fileTarget='exodos';
+
+function show(v){['pin','who','exodos','simera','proion'].forEach(function(x){$('#v-'+x).hidden=x!==v});
+  var main=['exodos','simera','proion'].indexOf(v)>=0;$('#tabs').hidden=!main;$('#whoBar').hidden=!main||!who;$('#whoName').textContent=who}
+function go(t){tab=t;[].forEach.call(document.querySelectorAll('nav button'),function(b){b.classList.toggle('on',b.getAttribute('data-t')===t)});show(t);if(t==='simera')renderToday();if(t==='proion')renderProducts()}
+[].forEach.call(document.querySelectorAll('nav button'),function(b){b.addEventListener('click',function(){go(b.getAttribute('data-t'))})});
+
+function status(){var s=$('#st');
+  if(queue.length){s.textContent=queue.length+' σε αναμονή';s.className='st bad'}
+  else if(!navigator.onLine){s.textContent='Χωρίς internet';s.className='st bad'}
+  else{s.textContent='Online';s.className='st ok'}}
+
+/* ---- εκκίνηση ---- */
+var loaded=false;
+atoma=ls.get('atoma',[]);products=ls.get('products',{});
+function load(){return call('getInit',pin).then(function(d){
+    atoma=d.atoma||[];products={};(d.proionta||[]).forEach(function(p){products[p[0]]=p[1]});today=d.simera||[];
+    ls.set('atoma',atoma);ls.set('products',products);loaded=true;status();
+    if(tab==='simera')renderToday();if(tab==='proion')renderProducts();})}
+function start(){
+  $('#apiBox').hidden=!!API;
+  if(!pin||!API){show('pin');return}
+  $('#st').textContent='Φόρτωση…';
+  load().then(function(){if(!who){askWho()}else go('exodos');flush()},function(e){
+    if(pinErr(e)){pin='';ls.set('pin','');show('pin');toast('#pinMsg','Λάθος κωδικός. Δοκιμάστε ξανά.','bad');return}
+    status();if(!who)askWho();else go('exodos');toast('#msg','Δεν υπάρχει σύνδεση. Μπορείτε να σκανάρετε — θα σταλούν αργότερα.','bad');retryLater();
+  });
+}
+$('#pinOk').addEventListener('click',function(){
+  if(!API){var u=$('#api').value.trim();if(!okUrl(u)){toast('#pinMsg','Η διεύθυνση πρέπει να ξεκινά με https://script.google.com/ και να τελειώνει σε /exec','bad');return}API=u;ls.set('api',u)}
+  pin=$('#pin').value.trim();ls.set('pin',pin);toast('#pinMsg','');start()});
+
+function askWho(){$('#names').innerHTML=atoma.map(function(n){return '<button data-n="'+esc(n)+'">'+esc(n)+'</button>'}).join('');show('who')}
+$('#names').addEventListener('click',function(e){var b=e.target.closest('[data-n]');if(b)setWho(b.getAttribute('data-n'))});
+$('#otherOk').addEventListener('click',function(){var n=$('#otherName').value.trim();if(n)setWho(n)});
+function setWho(n){who=n;ls.set('who',n);go('exodos')}
+$('#whoChange').addEventListener('click',askWho);
+
+/* ---- φωτογραφία → barcode ---- */
+var zx=null;
+function loadZX(){if(zx)return zx;zx=new Promise(function(res,rej){var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=res;s.onerror=function(){zx=null;rej(new Error('zx'))};document.head.appendChild(s)});return zx}
+function loadImg(f){return new Promise(function(res,rej){var i=new Image();i.onload=function(){res(i)};i.onerror=rej;i.src=URL.createObjectURL(f)})}
+function canvasOf(img,rot){var sc=Math.min(1,1600/Math.max(img.width,img.height)),w=Math.round(img.width*sc),h=Math.round(img.height*sc),c=document.createElement('canvas'),x=c.getContext('2d');
+  if(rot){c.width=h;c.height=w;x.translate(h/2,w/2);x.rotate(Math.PI/2);x.drawImage(img,-w/2,-h/2,w,h)}else{c.width=w;c.height=h;x.drawImage(img,0,0,w,h)}return c}
+function zxRead(c){return loadZX().then(function(){var hints=new Map();hints.set(ZXing.DecodeHintType.TRY_HARDER,true);return new ZXing.BrowserMultiFormatReader(hints).decodeFromImageUrl(c.toDataURL('image/jpeg',.92))}).then(function(r){return r.getText()})}
+function decode(f){return loadImg(f).then(function(img){
+  var c=canvasOf(img,false);
+  var viaZX=function(){return zxRead(c).catch(function(){return zxRead(canvasOf(img,true))})};
+  if('BarcodeDetector' in window){return new window.BarcodeDetector().detect(c).then(function(r){return r.length?r[0].rawValue:viaZX()},viaZX)}
+  return viaZX()})}
+function photo(target){fileTarget=target;$('#file').click()}
+$('#photoBtn').addEventListener('click',function(){photo('exodos')});
+$('#pPhoto').addEventListener('click',function(){photo('proion')});
+function gotCode(target,code){code=String(code||'').trim();if(!code)return;var el=target==='exodos'?'#msg':'#pMsg';toast(el,'');
+  if(target==='exodos')confirmCode(code);else{$('#pCode').value=code;var n=products[code];toast('#pMsg',n?'Υπάρχει ήδη ως: '+n+' — αν γράψετε νέο όνομα, θα αλλάξει.':'Κωδικός: '+code+' — γράψτε το όνομα.',n?'info':'ok');$('#pName').focus()}}
+$('#file').addEventListener('change',function(){var f=this.files&&this.files[0];this.value='';if(!f)return;
+  var el=fileTarget==='exodos'?'#msg':'#pMsg';toast(el,'Διαβάζω τον κωδικό…','info');
+  decode(f).then(function(code){beep();gotCode(fileTarget,code)},function(){toast(el,'Δεν διαβάστηκε ο κωδικός. Τραβήξτε πιο κοντά, ίσια, με καλό φως — ή γράψτε τον με το χέρι.','bad')})});
+
+/* ---- ζωντανή κάμερα ---- */
+var stream=null,camTimer=null,zxReader=null,camTarget='exodos';
+function beep(){try{var A=window.AudioContext||window.webkitAudioContext;if(A){var a=beep.c||(beep.c=new A()),o=a.createOscillator(),g=a.createGain();o.frequency.value=1500;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.1)}}catch(e){}try{if(navigator.vibrate)navigator.vibrate(80)}catch(e){}}
+function engine(){if(!('BarcodeDetector' in window))return Promise.resolve('zx');
+  try{return window.BarcodeDetector.getSupportedFormats().then(function(f){return f&&f.length?'bd':'zx'},function(){return 'zx'})}catch(e){return Promise.resolve('zx')}}
+function setupTorch(s){var b=$('#torch');b.hidden=true;try{var t=s.getVideoTracks()[0],c=t.getCapabilities&&t.getCapabilities();
+  if(c&&c.torch){var on=false;b.hidden=false;b.textContent='Φακός';b.onclick=function(){on=!on;t.applyConstraints({advanced:[{torch:on}]}).catch(function(){});b.textContent=on?'Φακός: ανοιχτός':'Φακός'}}}catch(e){}}
+function openCam(target,note){camTarget=target;var v=$('#vid'),txt=$('#camTxt');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camFail();return}
+  $('#cam').hidden=false;txt.textContent=note||'Στρέψτε την κάμερα στο barcode';txt.className='camTxt'+(note?' ok':'');
+  if(note)setTimeout(function(){if(!$('#cam').hidden){txt.textContent='Στρέψτε την κάμερα στο επόμενο barcode';txt.className='camTxt'}},2500);
+  var myOpen=++openCam.n;setTimeout(function(){if(openCam.n===myOpen&&!$('#cam').hidden&&!$('#vid').videoWidth)camFail({name:'χωρίς εικόνα'})},9000);
+  engine().then(function(eng){
+    if(eng==='bd'){
+      return navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
+        if($('#cam').hidden){s.getTracks().forEach(function(t){t.stop()});return}
+        stream=s;v.srcObject=s;var pl=v.play();if(pl&&pl.catch)pl.catch(function(){});setupTorch(s);
+        var det=new window.BarcodeDetector();
+        var tick=function(){if(!stream)return;
+          if(v.readyState>=2){det.detect(v).then(function(r){if(!stream)return;if(r.length&&r[0].rawValue){hit(r[0].rawValue)}else camTimer=setTimeout(tick,100)},function(){camTimer=setTimeout(tick,250)})}
+          else camTimer=setTimeout(tick,150)};
+        tick();
+      });
+    }
+    return loadZX().then(function(){var h=new Map();h.set(ZXing.DecodeHintType.TRY_HARDER,true);zxReader=new ZXing.BrowserMultiFormatReader(h,120);var last='';
+      return zxReader.decodeFromConstraints({video:{facingMode:{ideal:'environment'}},audio:false},v,function(res){if(res){var t=res.getText();if(t===last)hit(t);else last=t}})
+        .then(function(){if(v.srcObject)setupTorch(v.srcObject)});
+    });
+  }).catch(camFail);
+}
+openCam.n=0;
+function closeCam(){clearTimeout(camTimer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+  if(zxReader){try{zxReader.reset()}catch(e){}zxReader=null}var v=$('#vid');try{v.pause()}catch(e){}v.srcObject=null;$('#cam').hidden=true;$('#torch').hidden=true}
+function hit(code){closeCam();beep();gotCode(camTarget,code)}
+function camFail(e){var t=camTarget;closeCam();toast(t==='exodos'?'#msg':'#pMsg','Η κάμερα δεν άνοιξε'+(e&&e.name?' ('+e.name+')':'')+'. Ελέγξτε ότι ο Chrome έχει άδεια κάμερας (Ρυθμίσεις → Εφαρμογές → Chrome → Άδειες) ή χρησιμοποιήστε «Φωτογραφία κωδικού».','bad')}
+$('#camClose').addEventListener('click',closeCam);
+$('#scanBtn').addEventListener('click',function(){openCam('exodos')});
+$('#pScan').addEventListener('click',function(){openCam('proion')});
+document.addEventListener('visibilitychange',function(){if(document.hidden&&!$('#cam').hidden)closeCam()});
+$('#cont').checked=ls.get('cont',true);
+$('#cont').addEventListener('change',function(){ls.set('cont',$('#cont').checked)});
+
+/* ---- έξοδος ---- */
+function confirmCode(code){code=String(code||'').trim();if(!code)return;current=code;
+  $('#cCode').textContent=code;var n=products[code];$('#cName').textContent=n||'';$('#cWarn').hidden=!!n;
+  $('#qty').value=1;$('#note').value=ls.get('note','');$('#stepScan').hidden=true;$('#stepConfirm').hidden=false;toast('#msg','');window.scrollTo(0,0)}
+function resetExit(){current='';$('#manual').value='';$('#stepScan').hidden=false;$('#stepConfirm').hidden=true}
+$('#manualOk').addEventListener('click',function(){confirmCode($('#manual').value)});
+$('#manual').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();confirmCode($('#manual').value)}});
+$('#qm').addEventListener('click',function(){$('#qty').value=Math.max(1,(parseInt($('#qty').value,10)||1)-1)});
+$('#qp').addEventListener('click',function(){$('#qty').value=(parseInt($('#qty').value,10)||1)+1});
+$('#cancel').addEventListener('click',function(){resetExit();toast('#msg','Ακυρώθηκε.','info')});
+$('#save').addEventListener('click',function(){if(!current)return;var current0=current;
+  var q=Math.max(1,parseInt($('#qty').value,10)||1),note=$('#note').value.trim();ls.set('note',note);
+  var rec={id:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),code:current,qty:q,who:who,note:note,ts:Date.now()};
+  queue.push(rec);ls.set('queue',queue);
+  var n=products[current];
+  toast('#msg','Καταχωρίστηκε: '+current+(n?' ('+n+')':'')+' × '+q,'ok');
+  resetExit();status();flush();
+  if($('#cont').checked)openCam('exodos','Καταχωρίστηκε: '+current0+' × '+q);
+});
+
+function flush(){status();if(sending||!queue.length||!pin)return;sending=true;var rec=queue[0];
+  call('addExit',pin,rec).then(function(row){
+    queue=queue.filter(function(x){return x.id!==rec.id});ls.set('queue',queue);
+    if(!today.some(function(t){return t.id===row.id}))today.unshift(row);
+    sending=false;status();if(tab==='simera')renderToday();flush();
+  },function(e){sending=false;status();if(pinErr(e)){pin='';ls.set('pin','');show('pin');return}retryLater()})}
+function retryLater(){clearTimeout(retry);retry=setTimeout(function(){if(!loaded&&pin){load().then(flush,retryLater)}else flush()},10000)}
+window.addEventListener('online',flush);window.addEventListener('offline',status);
+
+/* ---- σήμερα ---- */
+function renderToday(){
+  var pend=queue.map(function(r){return {id:r.id,code:r.code,name:products[r.code]||'',qty:r.qty,who:r.who,note:r.note,ora:new Date(r.ts).toTimeString().slice(0,5),flag:'',pending:true}});
+  var all=pend.reverse().concat(today),q=0;all.forEach(function(r){q+=Number(r.qty)||0});
+  $('#sN').textContent=all.length;$('#sQ').textContent=q;
+  $('#todayList').innerHTML=all.length?all.map(function(r){return '<div class="item"><div class="l"><div class="c">'+esc(r.code)+'</div><div class="m">'+esc(String(r.ora).slice(0,5))+' · '+esc(r.name||'χωρίς όνομα')+' · '+esc(r.who)+(r.note?' · '+esc(r.note):'')+(r.pending?' · αναμονή αποστολής':'')+'</div>'+(r.flag?'<div class="f">'+esc(r.flag)+'</div>':'')+'</div><div class="q">× '+esc(r.qty)+'</div>'+(r.pending?'':'<button class="sm del" data-del="'+esc(r.id)+'">Διαγραφή</button>')+'</div>'}).join(''):'<div class="empty">Τίποτα ακόμη σήμερα.</div>'}
+$('#todayList').addEventListener('click',function(e){var b=e.target.closest('[data-del]');if(!b)return;
+  if(!b.getAttribute('data-arm')){b.setAttribute('data-arm','1');b.textContent='Σίγουρα;';setTimeout(function(){if(b.isConnected){b.removeAttribute('data-arm');b.textContent='Διαγραφή'}},3000);return}
+  var id=b.getAttribute('data-del');b.disabled=true;b.textContent='…';
+  call('undoExit',pin,id).then(function(){today=today.filter(function(t){return t.id!==id});renderToday();toast('#sMsg','Διαγράφηκε.','ok')},function(){b.disabled=false;b.textContent='Διαγραφή';toast('#sMsg','Δεν διαγράφηκε — ελέγξτε τη σύνδεση.','bad')})});
+$('#reportNow').addEventListener('click',function(){var b=this;b.disabled=true;toast('#sMsg','Αποστολή…','info');
+  call('sendReportNow',pin).then(function(t){b.disabled=false;toast('#sMsg',t,'ok')},function(){b.disabled=false;toast('#sMsg','Δεν στάλθηκε — ελέγξτε τη σύνδεση.','bad')})});
+
+/* ---- προϊόντα ---- */
+function renderProducts(){var f=$('#pSearch').value.trim().toLowerCase(),ks=Object.keys(products).sort(function(a,b){return String(products[a]).localeCompare(String(products[b]),'el')});
+  $('#pCount').textContent=ks.length;if(f)ks=ks.filter(function(k){return (k+' '+products[k]).toLowerCase().indexOf(f)>=0});
+  $('#pList').innerHTML=ks.length?ks.slice(0,200).map(function(k){return '<div class="item"><div class="l"><div class="c">'+esc(products[k])+'</div><div class="m">'+esc(k)+'</div></div></div>'}).join(''):'<div class="empty">Κανένα προϊόν.</div>'}
+$('#pSearch').addEventListener('input',renderProducts);
+$('#pSave').addEventListener('click',function(){var c=$('#pCode').value.trim(),n=$('#pName').value.trim(),b=this;
+  if(!c||!n){toast('#pMsg','Συμπληρώστε κωδικό και όνομα.','bad');return}
+  b.disabled=true;toast('#pMsg','Αποθήκευση…','info');
+  call('addProduct',pin,c,n).then(function(list){b.disabled=false;products={};list.forEach(function(p){products[p[0]]=p[1]});ls.set('products',products);
+    $('#pCode').value='';$('#pName').value='';toast('#pMsg','Αποθηκεύτηκε: '+n,'ok');renderProducts()},
+  function(){b.disabled=false;toast('#pMsg','Δεν αποθηκεύτηκε — ελέγξτε τη σύνδεση.','bad')})});
+
+start();
+})();
+</script>
+</body>
+</html>
